@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Spell Bee Scenes (Video Intro)</title>
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<style>
+:root{
+  --honey:#ffd166;
+  --honey2:#fca311;
+  --panelBG:rgba(255,255,255,.85);
+  --radius:18px;
+  --font: "Poppins", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Ubuntu, "Helvetica Neue", Arial, sans-serif;
+  /* distance from very top for overlay titles (tweak if honey drips overlap) */
+  --overlayTopOffset:70px;
+}
+html,body{height:100%;margin:0;font-family:var(--font);background:linear-gradient(145deg,#eef6ff,#f8fbff);}
+body{display:flex;flex-direction:column;gap:14px;padding:18px;box-sizing:border-box;color:#1d1d29;}
+.hud{display:flex;flex-wrap:wrap;gap:10px;align-items:center;background:var(--panelBG);backdrop-filter:blur(8px);border:1px solid rgba(0,0,0,.06);padding:10px 14px;border-radius:14px;box-shadow:0 4px 14px -6px rgba(0,0,0,.15);}
+.toolbar{gap:10px}
+button,input{font-family:inherit;font-weight:600;background:#fff;border:1px solid rgba(0,0,0,.15);border-radius:10px;padding:10px 14px;font-size:14px;letter-spacing:.3px;line-height:1;cursor:pointer;transition:.25s;}
+button:hover{background:#fff8e8}
+button.active{outline:2px solid var(--honey2);box-shadow:0 0 0 4px rgba(252,163,17,.18);}
+input{min-width:160px}
+.stage{position:relative;width:960px;height:540px;margin:0 auto;border-radius:var(--radius);overflow:hidden;box-shadow:0 20px 60px rgba(0,0,0,.25);background:#000;}
+.badge{position:absolute;top:10px;left:10px;background:rgba(255,255,255,.85);padding:6px 10px;border-radius:999px;font-size:12px;letter-spacing:.4px;border:1px solid rgba(0,0,0,.08);z-index:30;}
+.sceneLabel{position:absolute;top:12px;right:12px;font-size:12px;padding:6px 10px;background:rgba(255,255,255,.85);border-radius:8px;border:1px solid rgba(0,0,0,.07);z-index:30;}
+/* Intro video */
+.videoLayer{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;}
+.videoHidden{opacity:0;pointer-events:none;}
+/* Shared overlay text */
+.overlay{position:absolute;inset:0;display:flex;flex-direction:row;align-items:flex-start;justify-content:space-between;padding:var(--overlayTopOffset) 60px 20px;pointer-events:auto;z-index:20;gap:40px;}
+.overlay h1{margin:0;font-size:clamp(2.4rem,5.4vw,4.2rem);letter-spacing:.08em;font-weight:900;line-height:1.05;color:#2f231d;text-shadow:0 4px 22px rgba(255,255,255,.65),0 0 40px rgba(255,255,255,.35);text-transform:uppercase;cursor:text;flex:1;max-width:55%;text-align:left;}
+.overlay h2{margin:0;font-size:clamp(1.05rem,2.4vw,1.9rem);letter-spacing:.25em;font-weight:700;color:#563d33;text-shadow:0 4px 18px rgba(255,255,255,.6);text-transform:uppercase;cursor:text;flex:1;max-width:40%;text-align:right;}
+.overlay [contenteditable]:focus{outline:3px solid var(--honey2);background:rgba(255,255,255,.35);border-radius:10px;}
+@media (max-width:700px){
+  .overlay{flex-direction:column;align-items:center;justify-content:flex-start;text-align:center;gap:16px;padding:140px 30px 30px;}
+  .overlay h1,.overlay h2{max-width:100%;text-align:center;}
+  .overlay h2{margin-top:.5rem;}
+}
+.verse{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);width:88%;text-align:center;font-size:15px;font-weight:500;color:#2e313d;text-shadow:0 2px 8px rgba(255,255,255,.8);z-index:25;}
+.fade{position:absolute;inset:0;background:#000;opacity:0;transition:opacity .45s ease;pointer-events:none;z-index:40;}
+.fade.show{opacity:.5;}
+/* Non‑intro backgrounds */
+.bgPanel{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;background:linear-gradient(160deg,#ffe7a8,#ffc44d);background-size:200% 200%;animation:bgShift 14s linear infinite;z-index:5;}
+@keyframes bgShift{0%{background-position:0 0}100%{background-position:200% 200%}}
+.hidden{opacity:0;pointer-events:none;}
+.modeText{font-size:clamp(2.6rem,6vw,5rem);font-weight:900;letter-spacing:.15em;color:#3b2a24;margin:0;text-align:center;text-shadow:0 6px 30px rgba(0,0,0,.25);}
+.secondary{margin-top:16px;font-size:1.3rem;font-weight:600;letter-spacing:.4em;color:#5c443d;text-transform:uppercase;}
+/* Ticker (optional, kept for parity) */
+.ticker{position:absolute;left:0;right:0;bottom:0;padding:8px 0;overflow:hidden;background:linear-gradient(180deg,rgba(255,255,255,0) 0%,rgba(255,255,255,.75) 70%,rgba(255,255,255,.95) 100%);z-index:35;display:none;}
+.ticker .row{white-space:nowrap;display:flex;gap:40px;animation:marquee 18s linear infinite;font-weight:800;opacity:.9;color:#394260;font-size:14px;}
+@keyframes marquee{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+.hint{font-size:12px;opacity:.8;color:#3b3b4a;text-align:center;}
+/* Responsive scale (optional upscale to 1280x720 on wide screens) */
+@media (min-width:1400px){
+  .stage{width:1280px;height:720px;}
+}
+</style>
+</head>
+<body>
+
+<div class="hud toolbar" role="group" aria-label="Scene controls">
+  <button id="btnIntro" class="active" type="button">Intro</button>
+  <button id="btnBreak" type="button">Break (BRB)</button>
+  <button id="btnOutro" type="button">Outro</button>
+  <span class="hint">Video intro • live text updates • loop-ready</span>
+</div>
+
+<div class="hud" style="gap:8px">
+  <label>Event title <input id="eventTitle" value="SPELL BEE" style="width:210px"/></label>
+  <label>Subtitle <input id="subTitleInput" value="COMPETITION" style="width:210px"/></label>
+  <label>BRB text <input id="brbText" value="Bee Right Back" style="width:170px"/></label>
+  <label>Outro text <input id="outroText" value="Thanks for coming!" style="width:210px"/></label>
+  <label>Verse <input id="verseText" value="Matthew 5:8 — Blessed are the pure in heart, for they shall see God." style="width:420px"/></label>
+</div>
+
+<div class="stage" id="stage">
+  <div class="badge">1080p recommended; this preview is 960×540</div>
+  <div class="sceneLabel" id="sceneLabel">Intro</div>
+
+  <!-- Intro video background -->
+  <video id="introVideo" class="videoLayer" autoplay muted loop playsinline preload="auto">
+    <source src="bee-animation-intro.mp4" type="video/mp4"/>
+    Your browser does not support the video tag.
+  </video>
+
+  <!-- Title overlay for intro -->
+  <div class="overlay" id="introOverlay">
+    <h1 id="bigTitle" contenteditable="true">SPELL BEE</h1>
+    <h2 id="subtitle" contenteditable="true">COMPETITION</h2>
+  </div>
+
+  <!-- Break / Outro panels (simple gradient backgrounds) -->
+  <div id="breakPanel" class="bgPanel hidden" aria-hidden="true">
+    <h1 class="modeText" id="breakText">Bee Right Back</h1>
+  </div>
+
+  <div id="outroPanel" class="bgPanel hidden" aria-hidden="true">
+    <h1 class="modeText" id="outroHeading">Thanks for coming!</h1>
+    <div class="secondary">See you next time</div>
+  </div>
+
+  <div class="verse" id="verse">
+    Matthew 5:8 — Blessed are the pure in heart, for they shall see God.
+  </div>
+
+  <div class="ticker" id="ticker">
+    <div class="row" id="tickerRow"></div>
+  </div>
+
+  <div class="fade" id="fade"></div>
+</div>
+
+<div class="hint">Record with OBS → convert to GIF/MP4. All scenes loop cleanly.</div>
+
+<script>
+(()=>{
+  const state = { mode:'intro' };
+
+  // Elements
+  const btnIntro = document.getElementById('btnIntro');
+  const btnBreak = document.getElementById('btnBreak');
+  const btnOutro = document.getElementById('btnOutro');
+  const sceneLabel = document.getElementById('sceneLabel');
+  const fade = document.getElementById('fade');
+
+  const introVideo = document.getElementById('introVideo');
+  const introOverlay = document.getElementById('introOverlay');
+  const breakPanel = document.getElementById('breakPanel');
+  const outroPanel = document.getElementById('outroPanel');
+
+  const bigTitle = document.getElementById('bigTitle');
+  const subtitle = document.getElementById('subtitle');
+  const breakTextEl = document.getElementById('breakText');
+  const outroHeading = document.getElementById('outroHeading');
+  const verseEl = document.getElementById('verse');
+
+  const eventTitle = document.getElementById('eventTitle');
+  const subTitleInput = document.getElementById('subTitleInput');
+  const brbText = document.getElementById('brbText');
+  const outroText = document.getElementById('outroText');
+  const verseText = document.getElementById('verseText');
+
+  // Text sync
+  function syncIntro(){
+    // Do not force uppercase here; CSS handles visual transformation.
+    bigTitle.textContent = (eventTitle.value || '');
+    subtitle.textContent = (subTitleInput.value || '');
+  }
+  function syncBreak(){
+    breakTextEl.textContent = brbText.value || 'Bee Right Back';
+  }
+  function syncOutro(){
+    outroHeading.textContent = outroText.value || 'Thanks for coming!';
+  }
+  function syncVerse(){
+    verseEl.textContent = verseText.value;
+  }
+
+  [eventTitle, subTitleInput].forEach(i=> i.addEventListener('input', ()=>{ if(state.mode==='intro') syncIntro(); }));
+  brbText.addEventListener('input', ()=>{ if(state.mode==='break') syncBreak(); });
+  outroText.addEventListener('input', ()=>{ if(state.mode==='outro') syncOutro(); });
+  verseText.addEventListener('input', syncVerse);
+
+  syncIntro(); syncBreak(); syncOutro(); syncVerse();
+
+  // Mode switching
+  function setActive(btn){ [btnIntro,btnBreak,btnOutro].forEach(b=>b.classList.remove('active')); btn.classList.add('active'); }
+  function show(el){ el.classList.remove('hidden'); el.style.opacity='1'; }
+  function hide(el){ el.classList.add('hidden'); el.style.opacity='0'; }
+
+  function applyMode(){
+    // Hide all panels first
+    hide(breakPanel); hide(outroPanel);
+    introVideo.classList.add('videoHidden');
+    introOverlay.style.opacity='0';
+
+    if(state.mode==='intro'){
+      introVideo.classList.remove('videoHidden');
+      introOverlay.style.pointerEvents='auto';
+      requestAnimationFrame(()=>{ introOverlay.style.opacity='1'; });
+      sceneLabel.textContent='Intro';
+    }else if(state.mode==='break'){
+      show(breakPanel);
+      introOverlay.style.pointerEvents='none';
+      sceneLabel.textContent='Break';
+    }else if(state.mode==='outro'){
+      show(outroPanel);
+      introOverlay.style.pointerEvents='none';
+      sceneLabel.textContent='Outro';
+    }
+  }
+
+  function crossfade(mode){
+    if(mode===state.mode) return;
+    fade.classList.add('show');
+    setTimeout(()=>{
+      state.mode=mode;
+      applyMode();
+      fade.classList.remove('show');
+    },200);
+  }
+
+  btnIntro.onclick = ()=>{ setActive(btnIntro); crossfade('intro'); syncIntro(); };
+  btnBreak.onclick = ()=>{ setActive(btnBreak); crossfade('break'); syncBreak(); };
+  btnOutro.onclick = ()=>{ setActive(btnOutro); crossfade('outro'); syncOutro(); };
+
+  // Initial
+  applyMode();
+
+  // Simple ticker placeholder (optional)
+  const tickerRow = document.getElementById('tickerRow');
+  if(tickerRow){
+    const words = ['NECTAR','HONEY','BUZZ','TEAMWORK','DILIGENCE','FOCUS','SPELLING','LEARNING'];
+    tickerRow.innerHTML = words.concat(words).map(w=>`<span>${w}</span>`).join('');
+  }
+
+  // Attempt autoplay if browser blocks (shows muted anyway)
+  introVideo.addEventListener('error', ()=>console.warn('Video load error'));
+
+  // Allow inline editing -> sync back to inputs
+  bigTitle.addEventListener('input', ()=>{
+    eventTitle.value = bigTitle.textContent.trim();
+  });
+  subtitle.addEventListener('input', ()=>{
+    subTitleInput.value = subtitle.textContent.trim();
+  });
+
+})();
+</script>
+</body>
+</html>
