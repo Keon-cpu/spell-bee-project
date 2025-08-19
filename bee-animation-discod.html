@@ -56,6 +56,8 @@ input{min-width:160px}
 @media (min-width:1400px){
   .stage{width:1280px;height:720px;}
 }
+/* Expanded (dynamic) mode: width/height set inline via JS to maximize 16:9 within viewport */
+.stage.expanded{transition:width .35s ease,height .35s ease;}
 </style>
 </head>
 <body>
@@ -64,6 +66,7 @@ input{min-width:160px}
   <button id="btnIntro" class="active" type="button">Intro</button>
   <button id="btnBreak" type="button">Break (BRB)</button>
   <button id="btnOutro" type="button">Outro</button>
+  <button id="btnToggleSize" type="button">Enlarge</button>
   <span class="hint">Video intro • live text updates • loop-ready</span>
 </div>
 
@@ -76,7 +79,6 @@ input{min-width:160px}
 </div>
 
 <div class="stage" id="stage">
-  <div class="badge">1080p recommended; this preview is 960×540</div>
   <div class="sceneLabel" id="sceneLabel">Intro</div>
 
   <!-- Intro video background (no text) -->
@@ -119,7 +121,6 @@ input{min-width:160px}
   <div class="fade" id="fade"></div>
 </div>
 
-<div class="hint">Record with OBS → convert to GIF/MP4. All scenes loop cleanly.</div>
 
 <script>
 (()=>{
@@ -244,6 +245,82 @@ input{min-width:160px}
   subtitle.addEventListener('input', ()=>{
     subTitleInput.value = subtitle.textContent.trim();
   });
+
+  // Fullscreen toggle: hides the input HUD panel and uses native Fullscreen API.
+  const toggleSizeBtn = document.getElementById('btnToggleSize');
+  const stageEl = document.getElementById('stage');
+  const hudPanels = document.querySelectorAll('.hud');
+  const inputHud = hudPanels[1]; // second HUD with text inputs
+
+  function enterFullscreen(){
+    if(inputHud) inputHud.style.display='none';
+    // Request fullscreen on the stage so the video covers screen.
+    if(stageEl.requestFullscreen){
+      stageEl.requestFullscreen().catch(()=>{
+        // Fallback: simulate fullscreen with fixed positioning
+        simulateFullscreen();
+      });
+    } else {
+      simulateFullscreen();
+    }
+    toggleSizeBtn.textContent = 'Exit';
+  }
+
+  function exitFullscreen(){
+    if(document.fullscreenElement){
+      document.exitFullscreen();
+    }
+    removeSimulatedFullscreen();
+    if(inputHud) inputHud.style.display='';
+    toggleSizeBtn.textContent = 'Enlarge';
+  }
+
+  function simulateFullscreen(){
+    stageEl.classList.add('expanded');
+    stageEl.style.position='fixed';
+    stageEl.style.top='0';
+    stageEl.style.left='0';
+    stageEl.style.width='100vw';
+    stageEl.style.height='100vh';
+    stageEl.style.margin='0';
+    stageEl.style.zIndex='999';
+    document.body.style.overflow='hidden';
+  }
+  function removeSimulatedFullscreen(){
+    if(stageEl.classList.contains('expanded')){
+      stageEl.classList.remove('expanded');
+      stageEl.removeAttribute('style');
+      document.body.style.overflow='';
+    }
+  }
+
+  if(toggleSizeBtn && stageEl){
+    toggleSizeBtn.addEventListener('click', ()=>{
+      const isFull = document.fullscreenElement || stageEl.classList.contains('expanded');
+      if(isFull){
+        exitFullscreen();
+      } else {
+        enterFullscreen();
+      }
+    });
+
+    // Esc key for simulated mode (native fullscreen handles Esc automatically triggering fullscreenchange)
+    document.addEventListener('keydown', e=>{
+      if(e.key==='Escape'){
+        if(document.fullscreenElement === stageEl || stageEl.classList.contains('expanded')){
+          exitFullscreen();
+        }
+      }
+    });
+
+    document.addEventListener('fullscreenchange', ()=>{
+      // If user pressed Esc or otherwise exited native fullscreen
+      if(!document.fullscreenElement){
+        // ensure cleanup
+        exitFullscreen();
+      }
+    });
+  }
 
 })();
 </script>
